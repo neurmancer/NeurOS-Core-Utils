@@ -54,7 +54,11 @@ dkms.conf
 # debug information files
 *.dwo
 
-# BEGIN user-requested Markdown cleanup
+
+# NOTES
+
+NOTES.md
+
 *.[mM][dD]
 ![rR][eE][aA][dD][mM][eE]*.[mM][dD]
 ![lL][iI][cC][eE][nN][sS][eE]*.[mM][dD]
@@ -78,4 +82,5 @@ dkms.conf
 ![aA][gG][eE][nN][tT][sS]*.[mM][dD]
 !**/[dD][oO][cC][sS]/**/*.[mM][dD]
 !**/.github/**/*.[mM][dD]
-# END user-requested Markdown cleanup
+
+ref/
