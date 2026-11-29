@@ -1,0 +1,155 @@
+.TH TRACE 1 "2026-11-30" "NeurOS Core Utils" "User Commands"
+.SH NAME
+trace \- find files and directories
+.SH SYNOPSIS
+.B trace
+.RI [ OPTION ]...
+.RI [ PATH ]
+.SH DESCRIPTION
+.B trace
+walks a directory tree and prints paths matching all specified filters.
+It inspects the starting path as well as its descendants; the default path
+is the current directory.
+Hidden entries are included.
+Traversal order is filesystem-dependent.
+.PP
+Symbolic links are inspected without following them by default.
+With
+.BR \-L ,
+existing targets are inspected and directory targets are traversed.
+Dangling links are still treated as links, and directory cycles are
+reported as errors.
+.PP
+On terminals, unprintable or invalid path bytes are displayed as
+.BR \exHH .
+Redirected output retains original bytes, so newline-delimited output can
+be ambiguous for names containing newlines.
+Use
+.B \-0
+for safe pipelines.
+.SH OPTIONS
+.TP
+.BR \-n , " \-\-name " \fIPATTERN\fR
+Match the basename against a shell-style glob pattern.
+Quote the pattern to prevent shell expansion.
+A leading dot is not special.
+.TP
+.BR \-t , " \-\-type " \fITYPE\fR
+Select one file type:
+.B f
+regular file,
+.B d
+directory,
+.B l
+symbolic link,
+.B b
+block device,
+.B c
+character device,
+.B p
+FIFO, or
+.B s
+socket.
+When following links, this tests the target type if the target exists.
+.TP
+.BI \-\-min-size " BYTES"
+Match apparent sizes greater than or equal to the non-negative integer
+.IR BYTES .
+.TP
+.BI \-\-max-size " BYTES"
+Match apparent sizes less than or equal to the non-negative integer
+.IR BYTES .
+.TP
+.BI \-\-min-age " SECONDS"
+Match entries whose modification age is at least
+.I SECONDS
+at the start of the search.
+.TP
+.BI \-\-max-age " SECONDS"
+Match entries whose modification age is at most
+.I SECONDS
+at the start of the search.
+Future modification times have a negative age.
+.TP
+.BI \-\-min-depth " N"
+Only print paths at depth
+.I N
+or greater.
+The starting path is depth zero.
+.TP
+.BI \-\-max-depth " N"
+Do not descend beyond depth
+.IR N .
+For example, zero inspects only the starting path.
+.TP
+.BR \-e , " \-\-exclude " \fIGLOB\fR
+Skip paths whose basename matches
+.IR GLOB ,
+including the starting path if it matches.
+Matching directories are not traversed.
+If specified more than once, the last pattern is used.
+.TP
+.BR \-x , " \-\-one-file-system"
+Do not descend into directories on a different filesystem from the starting
+path.
+A directory at the boundary may still be printed if it matches the filters.
+With
+.BR \-L ,
+the target's filesystem is used.
+.TP
+.BR \-L , " \-\-follow"
+Follow symbolic links and detect directory cycles along the current path.
+A directory reached by multiple non-cyclic paths may be searched more than once.
+.TP
+.BR \-0 , " \-\-zero"
+Terminate each path with NUL instead of newline.
+.TP
+.BR \-h , " \-\-help"
+Print usage information and exit.
+.TP
+.B \-\-
+Treat subsequent arguments as paths, even if they start with a dash.
+.SH ENVIRONMENT
+.TP
+.BR LC_CTYPE , " LANG"
+Affect character decoding and terminal rendering.
+.SH EXIT STATUS
+.TP
+.B 0
+Search completed successfully, including when no paths matched.
+.TP
+.B 1
+A path or directory could not be inspected, a directory cycle was encountered,
+or output failed.
+Some results may already have been printed.
+.TP
+.B 2
+Invalid options or arguments.
+.SH EXAMPLES
+Find C files:
+.PP
+.RS
+.nf
+trace \-t f \-n '*.c' .
+.fi
+.RE
+.PP
+Find files changed within the last day, skipping a build directory:
+.PP
+.RS
+.nf
+trace \-t f \-\-max-age 86400 \-e build .
+.fi
+.RE
+.PP
+Pass matching paths safely to another command:
+.PP
+.RS
+.nf
+trace \-t f \-n '*.c' \-0 . | xargs \-0 \-r wc \-l \-\-
+.fi
+.RE
+.SH SEE ALSO
+.BR scan (1),
+.BR find (1),
+.BR stat (1)

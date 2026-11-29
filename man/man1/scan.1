@@ -1,0 +1,139 @@
+.TH SCAN 1 "2026-11-30" "NeurOS Core Utils" "User Commands"
+.SH NAME
+scan \- inspect files and directories
+.SH SYNOPSIS
+.B scan
+.RI [ OPTION ]...
+.RI [ PATH ]
+.SH DESCRIPTION
+.B scan
+lists the immediate entries of a directory or inspects a single file.
+The default path is the current directory.
+A terminal listing fills rows from left to right using the terminal width;
+redirected listings contain one name per line.
+Entries are sorted by byte value.
+Hidden entries are omitted unless requested.
+.PP
+Symbolic links are inspected rather than followed, including links supplied
+as the starting path.
+On terminals, unprintable or invalid filename bytes are displayed as
+.BR \exHH .
+Redirected output retains the original filename bytes, so newline-delimited
+output can be ambiguous for names containing newlines.
+Use
+.B \-0
+when passing paths to another program.
+.SH OPTIONS
+.TP
+.BR \-a , " \-\-all"
+Include hidden entries other than the special entries
+.B .
+and
+.BR .. .
+.TP
+.BR \-l , " \-\-long"
+Show file type and permissions, apparent size in bytes, local modification
+time, and symbolic link targets.
+.TP
+.BR \-t , " \-\-tree"
+Show the starting path and a recursive tree.
+Symbolic links are not traversed.
+.TP
+.B \-\-disk-usage
+Show recursively allocated bytes before each displayed entry.
+The count uses the filesystem's allocated 512-byte block count for each
+entry, including the directory itself and all its descendants, whether or
+not hidden entries are displayed.
+Symbolic links are counted as links and are not followed.
+Each directory entry is counted separately, so hard links can be counted
+more than once; mount points are traversed.
+A question mark indicates an incomplete or overflowing total, and the exit
+status indicates failure.
+Combined with
+.BR \-t ,
+each subtree is measured separately, which can require repeated traversal.
+.TP
+.BR \-0 , " \-\-zero"
+Print paths terminated by NUL instead of names terminated by newline.
+For a directory, paths are prefixed with the supplied directory path.
+Cannot be combined with
+.BR \-l ,
+.BR \-t ,
+.BR \-\-disk-usage ,
+or explicitly enabled color.
+.TP
+.BI \-\-color= WHEN
+Use color for directory, symbolic-link, and executable names.
+.I WHEN
+is
+.BR auto ,
+.BR always ,
+or
+.BR never .
+The default,
+.BR auto ,
+uses color only when standard output is a terminal and
+.B NO_COLOR
+is unset.
+Explicit
+.B always
+or
+.B never
+overrides that environment variable.
+.TP
+.BR \-h , " \-\-help"
+Print usage information and exit.
+.TP
+.B \-\-
+Treat subsequent arguments as paths, even if they start with a dash.
+.SH ENVIRONMENT
+.TP
+.B NO_COLOR
+Disables automatic color when set, including to an empty value.
+.TP
+.BR LC_CTYPE , " LANG"
+Affect character decoding and terminal display width.
+.TP
+.B TZ
+Affects the local modification time displayed with
+.BR \-l .
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+A path could not be inspected, a directory could not be read, a disk-usage
+calculation was incomplete, or output failed.
+.TP
+.B 2
+Invalid options or arguments.
+.SH EXAMPLES
+List all entries with metadata:
+.PP
+.RS
+.nf
+scan \-al /var/log
+.fi
+.RE
+.PP
+Inspect a tree with allocated sizes:
+.PP
+.RS
+.nf
+scan \-t \-\-disk-usage project
+.fi
+.RE
+.PP
+Pass paths safely to another command:
+.PP
+.RS
+.nf
+scan \-0 . | xargs \-0 \-r ls \-ld \-\-
+.fi
+.RE
+.SH SEE ALSO
+.BR trace (1),
+.BR ls (1),
+.BR du (1),
+.BR stat (1)

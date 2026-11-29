@@ -1,0 +1,156 @@
+.TH SIGNAL 1 "2026-11-30" "NeurOS Core Utils" "User Commands"
+.SH NAME
+signal \- search and follow text streams
+.SH SYNOPSIS
+.B signal
+.RI [ OPTION ]...
+.I PATTERN
+.RI [ FILE ]...
+.SH DESCRIPTION
+.B signal
+searches text line by line and prints selected lines.
+.I PATTERN
+is a POSIX extended regular expression unless
+.B \-F
+is specified.
+It reads standard input when no file is given or when a file is
+.BR \- .
+Each input is processed independently.
+.PP
+A line containing a NUL byte is rejected as non-text input and causes an
+error; earlier output may already have been printed.
+A final line without a newline is accepted and printed with a newline.
+Output is flushed as input arrives, including when piped to another program.
+.PP
+With multiple file operands, output is prefixed by filename by default.
+A selected line uses a colon after its filename or line number; a context
+line uses a hyphen.
+When context is requested, disjoint groups from the same file are separated
+by a line containing two hyphens.
+Filenames and content in line-oriented output are not escaped, so filenames
+or content containing newlines may be ambiguous.
+.SH OPTIONS
+.TP
+.BR \-F , " \-\-fixed-strings"
+Treat the entire pattern as a literal string instead of a regular expression.
+.TP
+.BR \-i , " \-\-ignore-case"
+Ignore case when matching.
+For fixed strings, case folding is performed byte by byte in the current
+locale; it is not full Unicode case folding.
+.TP
+.BR \-v , " \-\-invert-match"
+Select lines that do not match the pattern.
+.TP
+.BR \-n , " \-\-line-number"
+Prefix lines with their one-based line numbers within each input.
+.TP
+.BR \-H , " \-\-with-filename"
+Always prefix lines with the input filename.
+.TP
+.BR \-h , " \-\-no-filename"
+Never prefix lines with the input filename.
+.TP
+.BR \-A , " \-\-after " \fIN\fR
+Print up to
+.I N
+lines of trailing context after each selected line.
+.TP
+.BR \-B , " \-\-before " \fIN\fR
+Print up to
+.I N
+lines of leading context before each selected line.
+.TP
+.BR \-C , " \-\-context " \fIN\fR
+Print up to
+.I N
+lines of context both before and after each selected line.
+Context counts are non-negative integers.
+Overlapping context groups are merged without repeating lines.
+.TP
+.BR \-f , " \-\-follow"
+Search existing content and continue watching one regular file for appended
+lines.
+Exactly one filename is required; standard input and non-regular files are
+not supported in this mode.
+Unterminated lines are held until a newline arrives.
+The open file descriptor is followed, so replacing or renaming the pathname
+does not switch to a new file.
+A truncation observed between checks resets the read offset and pending
+context; line numbers continue from their previous value.
+A truncate-and-rewrite that grows past the previous offset between checks
+may not be detected.
+Stop following with an interrupt such as Ctrl-C.
+.TP
+.BI \-\-color= WHEN
+Highlight matching text in selected lines when
+.I WHEN
+is
+.BR auto ,
+.BR always ,
+or
+.BR never .
+The default is
+.BR auto ,
+which enables color only on a terminal when
+.B NO_COLOR
+is unset.
+Explicit
+.B always
+or
+.B never
+overrides that variable.
+Inverted selections and context lines are not highlighted.
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-\-
+End option processing, for example before a pattern beginning with a dash.
+.SH ENVIRONMENT
+.TP
+.B NO_COLOR
+Disables automatic color when set, including to an empty value.
+.TP
+.BR LC_ALL , " LC_CTYPE" , " LANG"
+Affect character classification and regular-expression matching.
+.SH EXIT STATUS
+.TP
+.B 0
+At least one line was selected and no errors occurred.
+.TP
+.B 1
+No lines were selected and no errors occurred.
+.TP
+.B 2
+Invalid arguments or pattern, input error, non-text input, or output error.
+.PP
+Follow mode normally runs until interrupted or an error occurs.
+.SH EXAMPLES
+Search files for errors and include surrounding lines:
+.PP
+.RS
+.nf
+signal \-in \-C 2 'error|warning' /var/log/example.log
+.fi
+.RE
+.PP
+Filter a stream using a literal pattern:
+.PP
+.RS
+.nf
+some-command | signal \-F 'request failed'
+.fi
+.RE
+.PP
+Watch a file for new matching lines:
+.PP
+.RS
+.nf
+signal \-f \-n 'timeout|failed' application.log
+.fi
+.RE
+.SH SEE ALSO
+.BR grep (1),
+.BR tail (1),
+.BR regex (7)
