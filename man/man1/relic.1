@@ -1,0 +1,139 @@
+.TH RELIC 1 "2026-11-30" "NeurOS Core Utils" "User Commands"
+.SH NAME
+relic \- find and read manual pages
+.SH SYNOPSIS
+.B relic
+.RI [ OPTION ]...
+.RI [ SECTION ]
+.I NAME
+.br
+.B relic
+.RI [ OPTION ]...
+.IR NAME . SECTION
+.br
+.B relic \-l
+.RI [ OPTION ]...
+.I FILE
+.SH DESCRIPTION
+.B relic
+finds a manual source page, formats it with
+.BR groff (1),
+and displays it in a pager when standard output is a terminal.
+When output is redirected, formatting is stripped and the text is written
+directly to standard output.
+On a terminal, the formatting width is based on the terminal width when
+.B relic
+starts.
+.PP
+Pages are searched by section, then by manual path.
+The default section order is 1, n, l, 8, 3, 0, 2, 3type, 5, 4, 9, 6, 7.
+For a single-character section, suffixed page sections such as
+.B 3ssl
+are considered after an exact match in the same directory.
+Uncompressed, gzip, xz, bzip2, and zstd sources are supported.
+.PP
+A source containing only a
+.B .so
+alias is resolved, including when its target is compressed, up to a limit of
+32 aliases.
+Other roff inclusion and preprocessor behavior is provided by
+.BR groff ;
+not every feature of a system
+.B man
+implementation is supported.
+.SH OPTIONS
+.TP
+.BR \-l , " \-\-local-file"
+Read a local source file rather than searching for a name.
+.TP
+.BR \-w , " \-\-where"
+Print the path of the selected source file instead of formatting it.
+.TP
+.BR \-M , " \-\-manpath " \fIPATH\fR
+Use the colon-separated list of manual directories in
+.IR PATH .
+Empty components are ignored.
+.TP
+.BR \-P , " \-\-pager " \fICOMMAND\fR
+Choose the pager for terminal output.
+The command is split into words with POSIX word expansion; command
+substitution is disabled.
+Quote the argument if it contains spaces or options.
+The pager receives formatted text on standard input.
+It is not started when output is redirected.
+.TP
+.B \-\-no-pager
+Write formatted output directly instead of starting a pager.
+.TP
+.BR \-h , " \-\-help"
+Print usage information and exit.
+.TP
+.B \-\-
+End option processing.
+.SH ENVIRONMENT
+.TP
+.B MANPATH
+Affects manual-page lookup through the system
+.B manpath
+command, if available.
+Otherwise, a nonempty value is used as a colon-separated list.
+.B \-M
+always overrides it.
+.TP
+.BR MANPAGER , " PAGER"
+Select the pager, in that order, when
+.B \-P
+is not given.
+If neither is set to a nonempty value,
+.B less \-R
+is used.
+.TP
+.B NO_COLOR
+When set, including to an empty value, request traditional overstrike
+formatting from
+.B groff
+rather than color escape sequences.
+.TP
+.B PATH
+Used to locate the formatter, pager, decompressors, and helper programs.
+.SH EXIT STATUS
+.TP
+.B 0
+The page was successfully found and displayed, or its path was printed.
+.TP
+.B 1
+The page could not be found or read, an alias could not be resolved, or a
+required process failed.
+.TP
+.B 2
+Invalid options or arguments.
+.SH EXAMPLES
+Read the section 1 page for
+.BR scan :
+.PP
+.RS
+.nf
+relic \-M ./man 1 scan
+.fi
+.RE
+.PP
+Format a local manual source without a pager:
+.PP
+.RS
+.nf
+relic \-l \-\-no-pager man/man1/relic.1
+.fi
+.RE
+.PP
+Use a different pager on a terminal:
+.PP
+.RS
+.nf
+relic \-P 'less \-R' printf.3
+.fi
+.RE
+.SH SEE ALSO
+.BR man (1),
+.BR groff (1),
+.BR less (1),
+.BR manpath (1)
