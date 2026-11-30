@@ -1,0 +1,70 @@
+.TH SHADE 1 "2026-11-30" "NeurOS Core Utils" "User Commands"
+.SH NAME
+shade \- browse text in a terminal
+.SH SYNOPSIS
+.B shade
+.RI [ FILE ]
+.br
+.B shade \-h
+.SH DESCRIPTION
+.B shade
+is a terminal pager for text and formatted manual pages. It reads a file or
+standard input completely before displaying it. It opens the controlling
+terminal for keyboard input, so it can browse data supplied through a pipe.
+When standard output is redirected, it copies input unchanged.
+.PP
+Interactive output uses purple for lines starting at the left margin and blue
+for other text. Input terminal control sequences are stripped and common
+backspace formatting is resolved before display. Long lines wrap to the
+terminal width. Terminal resizing redraws the display. Binary input is not
+intended; control characters are escaped for display.
+.SH KEYS
+.TP
+.BR j , " Down arrow", " Enter"
+Scroll down one display line.
+.TP
+.BR k , " Up arrow"
+Scroll up one display line.
+.TP
+.BR Space , " f", " b"
+Move forward or backward one screen.
+.TP
+.BR g , " G"
+Move to the start or end.
+.TP
+.B /
+Enter a case-sensitive literal search. The search starts on the next input
+line; press Enter to search or Escape to cancel.
+.TP
+.B n
+Find the next occurrence.
+.TP
+.B q
+Quit and restore the terminal.
+.SH OPTIONS
+.TP
+.BR \-h , " \-\-help"
+Print usage information and exit.
+.TP
+.B \-\-
+End option processing.
+.SH ENVIRONMENT
+.TP
+.B NO_COLOR
+Disable text colors when set, including to an empty value.
+.TP
+.BR LC_CTYPE , " LANG"
+Control multibyte character decoding and display widths.
+.SH EXIT STATUS
+.TP
+.B 0
+Completed successfully.
+.TP
+.B 1
+Input, output, terminal, or memory error.
+.TP
+.B 2
+Invalid options or arguments.
+.SH SEE ALSO
+.BR relic (1),
+.BR less (1)

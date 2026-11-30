@@ -130,7 +130,7 @@ void usage(FILE *out)
     fprintf(out, "  -P, --pager COMMAND use COMMAND as the terminal pager\n");
     fprintf(out, "      --no-pager      write formatted output directly\n");
     fprintf(out, "  -h, --help          show this help\n\n");
-    fprintf(out, "Pager selection: -P, MANPAGER, PAGER, then 'less -R'.\n");
+    fprintf(out, "Pager selection: -P, MANPAGER, then shade.\n");
 }
 
 int parse_options(int argc, char **argv, struct options *options)
@@ -576,8 +576,7 @@ int run_pipeline(const struct page *page, struct options *options)
     if(terminal && ioctl(STDOUT_FILENO, TIOCGWINSZ, &window) == 0 && window.ws_col > 0) { width = window.ws_col; }
     if(use_pager) {
         if(pager == NULL || *pager == '\0') { pager = getenv("MANPAGER"); }
-        if(pager == NULL || *pager == '\0') { pager = getenv("PAGER"); }
-        if(pager == NULL || *pager == '\0') { pager = "less -R"; }
+        if(pager == NULL || *pager == '\0') { pager = "shade"; }
         word_error = wordexp(pager, &words, WRDE_NOCMD);
         if(word_error != 0 || words.we_wordc == 0) {
             if(word_error == 0 || word_error == WRDE_NOSPACE) { wordfree(&words); }
@@ -611,7 +610,10 @@ int run_pipeline(const struct page *page, struct options *options)
             }
             else if(plain) { execlp("col", "col", "-b", (char *)NULL); report_error("col", errno); }
             else if(i == 2) { _exit(relay_output()); }
-            else { execvp(words.we_wordv[0], words.we_wordv); report_error(words.we_wordv[0], errno); }
+            else {
+                execvp(words.we_wordv[0], words.we_wordv);
+                report_error(words.we_wordv[0], errno);
+            }
             _exit(127);
         }
     }

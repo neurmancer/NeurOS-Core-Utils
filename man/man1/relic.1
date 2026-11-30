@@ -80,13 +80,15 @@ Otherwise, a nonempty value is used as a colon-separated list.
 .B \-M
 always overrides it.
 .TP
-.BR MANPAGER , " PAGER"
-Select the pager, in that order, when
+.B MANPAGER
+Selects the pager when
 .B \-P
 is not given.
-If neither is set to a nonempty value,
-.B less \-R
-is used.
+If it is not set to a nonempty value,
+.B shade
+is used. The generic
+.B PAGER
+environment variable does not override this default.
 .TP
 .B NO_COLOR
 When set, including to an empty value, request traditional overstrike

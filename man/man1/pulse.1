@@ -1,0 +1,117 @@
+.TH PULSE 1 "2026-11-30" "NeurOS Core Utils" "User Commands"
+.SH NAME
+pulse \- monitor Linux system and process activity
+.SH SYNOPSIS
+.B pulse
+.RI [ OPTION ]...
+.SH DESCRIPTION
+.B pulse
+shows a live terminal dashboard with CPU and memory history, load averages,
+uptime, swap, pressure, and a process table. It uses Linux procfs and a
+terminal with ANSI escape support. When standard input or output is not a
+terminal, it prints a plain snapshot instead. The
+.B \-1
+option always selects the snapshot.
+.PP
+The dashboard samples aggregate CPU activity between refreshes. Idle and I/O
+wait are counted as inactive. The first CPU sample appears after the second
+refresh. The history graphs show up to 120 samples; the left chart is CPU and
+the right chart is memory. The vertical scale is percent. A smaller terminal
+shows compact history instead. The dashboard needs at least 40 columns and 12
+rows; enlarge the terminal if prompted.
+.PP
+Memory used is estimated as MemTotal minus MemAvailable. Pressure is the
+percentage of time during the last 10 seconds when at least one task was
+stalled, as reported by Linux pressure stall information. Unavailable pressure
+information is shown as unavailable or n/a.
+.PP
+The live process CPU percentage is measured between samples, where 100% is one
+fully occupied CPU; a multithreaded process can exceed 100%. Newly observed
+processes show zero until another sample is available. The process list is
+limited to entries visible and readable through procfs. Processes can disappear
+while sampling and are omitted. A missing VmRSS is shown as zero. Process names
+escape control bytes, non-ASCII bytes and backslashes as
+.BR \exHH .
+.PP
+A snapshot reports CPU busy since boot, not current CPU utilization, and sorts
+processes by resident memory.
+.SH KEYS
+.TP
+.BR j , " k", " Down", " Up"
+Scroll the process list.
+.TP
+.BR g , " G"
+Go to the first or last process.
+.TP
+.BR c , " m"
+Sort processes by CPU or resident memory.
+.TP
+.B Space
+Pause or resume updates. CPU sampling restarts on resume.
+.TP
+.B q
+Quit and restore the terminal.
+.SH OPTIONS
+.TP
+.BR \-n , " \-\-count " \fIN\fR
+Limit the number of processes shown. The default is all in the dashboard and
+10 in a snapshot. Zero omits processes.
+.TP
+.BR \-i , " \-\-interval " \fIMS\fR
+Set the dashboard refresh interval in milliseconds, from 100 to 60000.
+The default is 1000. This option does not affect snapshots.
+.TP
+.BR \-1 , " \-\-once"
+Print a plain snapshot even when connected to a terminal.
+.TP
+.BR \-h , " \-\-help"
+Print usage information and exit.
+.TP
+.B \-\-
+End option processing.
+.SH ENVIRONMENT
+.TP
+.B NO_COLOR
+Disable dashboard colors when set, including to an empty value.
+.SH EXIT STATUS
+.TP
+.B 0
+Completed successfully. Unavailable pressure data and individual unreadable
+processes do not cause failure.
+.TP
+.B 1
+Required system information or the process directory could not be read,
+memory allocation, terminal, or output failed.
+.TP
+.B 2
+Invalid options or arguments.
+.SH FILES
+.TP
+.I /proc/uptime, /proc/stat, /proc/meminfo, /proc/loadavg
+System information.
+.TP
+.I /proc/pressure/{cpu,memory,io}
+Optional pressure information.
+.TP
+.I /proc/[pid]/status, /proc/[pid]/stat
+Per-process information.
+.SH EXAMPLES
+Run the dashboard with a 500 millisecond refresh:
+.PP
+.RS
+.nf
+pulse \-i 500
+.fi
+.RE
+.PP
+Print a snapshot with the 20 largest processes by resident memory:
+.PP
+.RS
+.nf
+pulse \-1 \-n 20
+.fi
+.RE
+.SH SEE ALSO
+.BR ps (1),
+.BR top (1),
+.BR proc (5)
