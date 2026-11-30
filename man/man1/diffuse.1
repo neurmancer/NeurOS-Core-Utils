@@ -1,0 +1,33 @@
+.TH DIFFUSE 1 "2026-11-30" "NeurOS Core Utils" "User Commands"
+.SH NAME
+diffuse \- compare files and directory trees
+.SH SYNOPSIS
+.B diffuse
+.RB [ \-q ]
+.I LEFT RIGHT
+.SH DESCRIPTION
+.B diffuse
+compares regular files byte for byte and recursively compares directory trees
+by entry name. Text and binary files are treated identically; output reports
+whether files differ, not the individual changes. Symlink targets are compared
+as strings without following them. Other special files are compared by type;
+block and character devices also compare device numbers. Permissions, owners,
+timestamps and hard-link relationships are not compared.
+.PP
+Missing entries are reported once at their highest missing directory. Paths
+are escaped so control, non-ASCII and backslash bytes are unambiguous. Output
+order depends on filesystem directory order. The summary counts compared
+non-directory entries and missing or differing entries, not all descendants
+of a missing directory.
+.SH OPTIONS
+.TP
+.BR \-q , " \-\-quiet"
+Suppress difference and summary output; errors remain on standard error.
+.TP
+.BR \-h , " \-\-help"
+Print help.
+.SH EXIT STATUS
+0 if no differences were found, 1 if differences were found, 2 on an error.
+.SH SEE ALSO
+.BR diff (1),
+.BR cmp (1)

@@ -68,7 +68,10 @@ int main(int argc, char **argv)
     setlocale(LC_CTYPE, "");
     options.terminal = isatty(STDOUT_FILENO);
     result = parse_options(argc, argv, &options, &path);
-    if(result != 0) { return(result < 0 ? 2 : 0); }
+    if(result != 0) {
+        if(result > 0 && fflush(stdout) == EOF) { report_error("output", errno); return(1); }
+        return(result < 0 ? 2 : 0);
+    }
     options.now = time(NULL);
     if(options.now == (time_t)-1) {
         fprintf(stderr, "trace: cannot read current time\n");

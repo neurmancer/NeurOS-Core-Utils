@@ -1,0 +1,83 @@
+.TH VAULT 1 "2026-11-30" "NeurOS Core Utils" "User Commands"
+.SH NAME
+vault \- create, verify and extract archives with manifests
+.SH SYNOPSIS
+.B vault create
+.I ARCHIVE PATH...
+.br
+.B vault list
+.I ARCHIVE
+.br
+.B vault verify
+.I ARCHIVE
+.br
+.B vault extract
+.I ARCHIVE DESTINATION
+.br
+.B vault \-h
+.SH DESCRIPTION
+.B vault create
+creates a new, uncompressed tar archive containing the named regular files
+and directory trees, including hidden files, empty directories and symbolic
+links. Links are archived as links and are not followed. A final SHA-256
+manifest records each member name, type and content hash; for a symbolic link
+the hash covers its target bytes, and directories use the hash of an empty
+string. Input paths must be relative and contain no empty, dot or dot-dot
+components. Special files are rejected. Symbolic links in parent components
+of supplied paths are followed. The name
+.B .vault-manifest
+is reserved at the archive root. The destination archive must not already
+exist and cannot be included in itself. A failure may leave an incomplete
+archive; check the exit status.
+.PP
+.B vault verify
+reads every entry and checks its contents against the embedded manifest.
+.B vault list
+performs the same verification first, then lists member names with control,
+non-ASCII and backslash bytes escaped; symbolic links show their targets.
+These commands reject absolute member paths, dot or dot-dot components,
+duplicate names, hard links, special files, missing manifests, entries after
+the manifest, and any archive member whose parent is a file or symbolic link. The manifest is limited to 16 MiB.
+.PP
+.B vault extract
+first copies the archive to an unlinked temporary file and verifies that
+snapshot before creating the destination. The destination must not already
+exist; it is created as a private directory. Members are created without
+following symbolic links or overwriting existing entries. Symbolic link
+targets are restored verbatim, including absolute paths and references outside
+the destination; following those links after extraction can reach outside it.
+Use
+.B vault list
+to inspect targets before extracting. Regular files and explicit directory
+entries receive their stored ordinary permission bits and modification times;
+symbolic link modification times are also restored. Implicit parent directories
+remain private. Ownership,
+ACLs, extended attributes, special permission bits and hard-link relationships
+are not restored. A failed extraction may leave a partial destination. The
+temporary snapshot requires disk space roughly equal to the archive size.
+.PP
+Embedded hashes detect accidental corruption but do not authenticate an
+archive. New manifests verify member names, types, regular-file contents and
+symbolic link targets, but not other metadata. Older manifests remain readable;
+they verify names and contents but do not verify member types and cannot
+contain symbolic links. Only extract archives from sources you trust.
+.PP
+Building vault requires libarchive and OpenSSL libcrypto development headers
+and libraries.
+.SH OPTIONS
+.TP
+.BR \-h , " \-\-help"
+Print help and exit.
+.SH EXIT STATUS
+0 on success, 1 if archive contents do not match the manifest, 2 on invalid
+usage, unsafe or malformed archives, or input/output errors.
+.SH EXAMPLES
+.nf
+vault create archive.tar project
+vault list archive.tar
+vault verify archive.tar
+vault extract archive.tar restored
+.fi
+.SH SEE ALSO
+.BR tar (1),
+.BR seal (1)

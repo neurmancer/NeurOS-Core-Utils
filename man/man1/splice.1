@@ -1,0 +1,51 @@
+.TH SPLICE 1 "2026-11-30" "NeurOS Core Utils" "User Commands"
+.SH NAME
+splice \- select and rearrange delimited fields
+.SH SYNOPSIS
+.B splice \-f
+.I FIELDS
+.RB [ \-d\  CHAR ]
+.RB [ \-H ]
+.RB [ \-s ]
+.RB [ \-\-output-delimiter\  CHAR ]
+.RI [ FILE ]
+.SH DESCRIPTION
+.B splice
+selects and rearranges fields in each line from a file or standard input.
+The delimiter defaults to a tab. Fields may be repeated; a missing field is
+output empty. Input is plain delimited text, not CSV: quoting and escaping have
+no special meaning. NUL bytes cause an error. Every output line ends in a
+newline, including an input final line without one.
+.SH OPTIONS
+.TP
+.BR \-f , " \-\-fields " \fILIST\fR
+Comma-separated one-based field numbers and ranges such as 2-4, -3, or 5-.
+Ranges expand in place, are limited to existing fields, and may overlap.
+With
+.BR \-H ,
+use names instead of numbers or ranges.
+.TP
+.BR \-d , " \-\-delimiter " \fICHAR\fR
+Use a single byte as the input delimiter and, by default, the output delimiter.
+Newline and carriage return are not accepted.
+.TP
+.BR \-s , " \-\-only-delimited"
+Omit lines with no input delimiter. When selecting by header, the first line
+is always used and printed.
+.TP
+.BI \-\-output-delimiter " CHAR"
+Use a different single-byte output delimiter.
+.TP
+.BR \-H , " \-\-header"
+Resolve field names using the first line, and include the selected header in
+output. Missing or duplicate requested names are errors. Names cannot contain
+commas in the selection list.
+.TP
+.BR \-h , " \-\-help"
+Print help.
+.SH EXIT STATUS
+0 on success, 1 on input, output, allocation or header error, 2 for invalid
+arguments. Partial output can precede an error.
+.SH SEE ALSO
+.BR cut (1),
+.BR paste (1)

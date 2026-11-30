@@ -1,0 +1,47 @@
+.TH SEAL 1 "2026-11-30" "NeurOS Core Utils" "User Commands"
+.SH NAME
+seal \- create and verify SHA-256 manifests
+.SH SYNOPSIS
+.B seal
+.I FILE...
+.br
+.B seal \-c
+.I MANIFEST
+.SH DESCRIPTION
+.B seal
+hashes regular files using SHA-256 and writes a manifest to standard output.
+A record consists of 64 hexadecimal digest bytes, a space, the exact filename
+bytes, and a NUL byte. This format supports newlines and other filename bytes;
+it is specific to seal. Symlinks to regular files are followed. Directories
+and special files are rejected. A generation error may leave a partial
+manifest; check the exit status before using it. Changes to file size or
+modification or change times during hashing are reported as errors, although
+concurrent modifications cannot always be detected.
+.PP
+With
+.BR \-c ,
+read a manifest and report OK, CHANGED, MISSING or UNREADABLE for each file.
+Relative paths are interpreted relative to the current working directory, not
+the manifest location. Output paths escape control, non-ASCII and backslash
+bytes. Empty, malformed and unterminated manifests are errors. A hash does not
+authenticate a manifest; use a trusted channel for it.
+.PP
+Building seal requires the OpenSSL libcrypto development headers and library.
+.SH OPTIONS
+.TP
+.BR \-c , " \-\-check " \fIMANIFEST\fR
+Verify a manifest. A dash reads it from standard input.
+.TP
+.BR \-h , " \-\-help"
+Print help.
+.SH EXIT STATUS
+0 for successful generation or verification, 1 if one or more files changed,
+2 for missing or unreadable files, malformed manifests, invalid usage, or
+other errors. Errors take precedence over changes.
+.SH EXAMPLES
+.nf
+seal -- file1 file2 > files.seal
+seal -c files.seal
+.fi
+.SH SEE ALSO
+.BR sha256sum (1)

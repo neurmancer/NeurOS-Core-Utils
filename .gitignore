@@ -84,3 +84,4 @@ NOTES.md
 !**/.github/**/*.[mM][dD]
 
 ref/
+/build/

@@ -11,7 +11,9 @@ lists the immediate entries of a directory or inspects a single file.
 The default path is the current directory.
 A terminal listing fills rows from left to right using the terminal width;
 redirected listings contain one name per line.
-Entries are sorted by byte value.
+Entries are sorted by name using byte values by default. Other sort modes use
+apparent size or modification time, with bytewise names breaking ties. Each
+directory in a tree is sorted separately.
 Hidden entries are omitted unless requested.
 .PP
 Symbolic links are inspected rather than followed, including links supplied
@@ -38,6 +40,35 @@ time, and symbolic link targets.
 .BR \-t , " \-\-tree"
 Show the starting path and a recursive tree.
 Symbolic links are not traversed.
+.TP
+.BR \-H , " \-\-human-readable"
+Format sizes with binary units such as KiB and MiB, with one decimal place
+for scaled values. This affects sizes shown by
+.B \-l
+and
+.BR \-\-disk-usage ;
+it does not enable either option.
+.TP
+.BR \-S
+Sort by apparent size, largest first. Directory sizes are the sizes reported
+by stat, not recursive disk usage, even with
+.BR \-\-disk-usage .
+.TP
+.BI \-\-sort= KEY
+Sort by
+.BR name ,
+.BR size ,
+or
+.BR time .
+Size sorts largest first; time sorts newest first using nanosecond precision.
+The option
+.B \-\-sort
+also accepts a separate value. Metadata is collected for
+sorting and may change before output is printed. Symbolic links are sorted by
+their own metadata, not their targets'.
+.TP
+.BR \-r , " \-\-reverse"
+Reverse the entire sort order, including name tie-breaks.
 .TP
 .B \-\-disk-usage
 Show recursively allocated bytes before each displayed entry.
@@ -114,6 +145,14 @@ List all entries with metadata:
 .RS
 .nf
 scan \-al /var/log
+.fi
+.RE
+.PP
+Show the largest entries with human-readable sizes:
+.PP
+.RS
+.nf
+scan \-lH --sort=size /var/log
 .fi
 .RE
 .PP

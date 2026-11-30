@@ -25,12 +25,21 @@ struct options {
     int color;
     int terminal;
     int disk_usage;
+    int human;
+    int sort;
+    int reverse;
 };
 
 struct usage_ancestor {
     dev_t device;
     ino_t inode;
     const struct usage_ancestor *parent;
+};
+
+struct sort_item {
+    char *name;
+    off_t size;
+    struct timespec modified;
 };
 
 struct entries {
@@ -48,6 +57,10 @@ size_t render_name(const char *name, int terminal, int output);
 int read_entries(const char *path, struct entries *entries, int all);
 void free_entries(struct entries *entries);
 int compare_names(const void *left, const void *right);
+int compare_size(const void *left, const void *right);
+int compare_time(const void *left, const void *right);
+int sort_entries(const char *path, struct entries *entries, const struct options *options);
+void format_size(char *buffer, size_t capacity, uintmax_t size);
 char *join_path(const char *directory, const char *name);
 char *read_link(const char *path, const struct stat *info);
 void print_name(const char *name, const struct stat *info, struct options *options);
@@ -58,14 +71,18 @@ void report_error(const char *path, int error);
 
 int main(int argc, char **argv)
 {
-    struct options options = {0, 0, 0, 0, -1, 0, 0};
+    struct options options = {0};
     const char *path = ".";
     int result;
 
     setlocale(LC_CTYPE, "");
+    options.color = -1;
     options.terminal = isatty(STDOUT_FILENO);
     result = parse_options(argc, argv, &options, &path);
-    if(result != 0) { return(result < 0 ? 2 : 0); }
+    if(result != 0) {
+        if(result > 0 && fflush(stdout) == EOF) { fprintf(stderr, "scan: output: %s\n", strerror(errno)); return(1); }
+        return(result < 0 ? 2 : 0);
+    }
     if(options.color < 0) { options.color = !options.zero && options.terminal && getenv("NO_COLOR") == NULL; }
     if(options.zero && (options.long_format || options.tree || options.color || options.disk_usage)) {
         fprintf(stderr, "scan: --zero cannot be combined with --long, --tree, --disk-usage, or color\n");
@@ -88,6 +105,10 @@ void usage(FILE *stream)
     fprintf(stream, "  -l, --long         show permissions, size, modification time and link target\n");
     fprintf(stream, "  -t, --tree         show a directory tree; do not follow symbolic links\n");
     fprintf(stream, "  -0, --zero         end paths with NUL for pipelines\n");
+    fprintf(stream, "  -H, --human-readable  format sizes with binary units (with -l or --disk-usage)\n");
+    fprintf(stream, "  -S                 sort by apparent size, largest first\n");
+    fprintf(stream, "  -r, --reverse      reverse the sort order\n");
+    fprintf(stream, "      --sort=KEY     sort by name, size or time (default: name)\n");
     fprintf(stream, "      --disk-usage   show recursive allocated bytes for each entry\n");
     fprintf(stream, "      --color=WHEN   color names: auto, always or never (default: auto)\n");
     fprintf(stream, "  -h, --help         show this help\n\n");
@@ -103,6 +124,7 @@ int parse_options(int argc, char **argv, struct options *options, const char **p
     int have_path = 0;
     const char *arg;
     const char *flag;
+    const char *sort_value;
 
     for(i = 1; i < argc; i++) {
         arg = argv[i];
@@ -116,6 +138,19 @@ int parse_options(int argc, char **argv, struct options *options, const char **p
         else if(!end_options && strcmp(arg, "--tree") == 0) { options->tree = 1; }
         else if(!end_options && strcmp(arg, "--zero") == 0) { options->zero = 1; }
         else if(!end_options && strcmp(arg, "--disk-usage") == 0) { options->disk_usage = 1; }
+        else if(!end_options && strcmp(arg, "--human-readable") == 0) { options->human = 1; }
+        else if(!end_options && strcmp(arg, "--reverse") == 0) { options->reverse = 1; }
+        else if(!end_options && (strcmp(arg, "--sort") == 0 || strncmp(arg, "--sort=", 7) == 0)) {
+            if(strcmp(arg, "--sort") == 0) {
+                if(i + 1 >= argc) { fprintf(stderr, "scan: --sort requires a value\n"); return(-1); }
+                sort_value = argv[++i];
+            }
+            else { sort_value = arg + 7; }
+            if(strcmp(sort_value, "name") == 0) { options->sort = 0; }
+            else if(strcmp(sort_value, "size") == 0) { options->sort = 1; }
+            else if(strcmp(sort_value, "time") == 0) { options->sort = 2; }
+            else { fprintf(stderr, "scan: invalid sort key: %s\n", sort_value); return(-1); }
+        }
         else if(!end_options && strncmp(arg, "--color=", 8) == 0) {
             if(strcmp(arg + 8, "auto") == 0) { options->color = -1; }
             else if(strcmp(arg + 8, "always") == 0) { options->color = 1; }
@@ -131,6 +166,9 @@ int parse_options(int argc, char **argv, struct options *options, const char **p
                 else if(*flag == 'l') { options->long_format = 1; }
                 else if(*flag == 't') { options->tree = 1; }
                 else if(*flag == '0') { options->zero = 1; }
+                else if(*flag == 'H') { options->human = 1; }
+                else if(*flag == 'S') { options->sort = 1; }
+                else if(*flag == 'r') { options->reverse = 1; }
                 else if(*flag == 'h') { usage(stdout); return(1); }
                 else {
                     fprintf(stderr, "scan: unknown option: -%c\n", *flag);
@@ -180,8 +218,9 @@ int list_directory(const char *path, const char *prefix, struct options *options
     int result = 0;
 
     if(read_entries(path, &entries, options->all) != 0) { return(1); }
+    if(sort_entries(path, &entries, options) != 0) { result = 1; }
     if(options->terminal && !options->tree && !options->long_format && !options->zero && !options->disk_usage) {
-        result = print_columns(path, &entries, options);
+        if(print_columns(path, &entries, options) != 0) { result = 1; }
         free_entries(&entries);
         return(result);
     }
@@ -345,7 +384,6 @@ int read_entries(const char *path, struct entries *entries, int all)
         free_entries(entries);
         return(1);
     }
-    if(entries->count > 1) { qsort(entries->names, entries->count, sizeof(*entries->names), compare_names); }
     return(0);
 }
 
@@ -363,6 +401,71 @@ int compare_names(const void *left, const void *right)
     const char *const *b = right;
 
     return(strcmp(*a, *b));
+}
+
+int compare_size(const void *left, const void *right)
+{
+    const struct sort_item *a = left, *b = right;
+
+    if(a->size != b->size) { return(a->size > b->size ? -1 : 1); }
+    return(strcmp(a->name, b->name));
+}
+
+int compare_time(const void *left, const void *right)
+{
+    const struct sort_item *a = left, *b = right;
+
+    if(a->modified.tv_sec != b->modified.tv_sec) { return(a->modified.tv_sec > b->modified.tv_sec ? -1 : 1); }
+    if(a->modified.tv_nsec != b->modified.tv_nsec) { return(a->modified.tv_nsec > b->modified.tv_nsec ? -1 : 1); }
+    return(strcmp(a->name, b->name));
+}
+
+int sort_entries(const char *path, struct entries *entries, const struct options *options)
+{
+    struct sort_item *items;
+    struct stat info;
+    char *child, *swap;
+    size_t i, count = 0;
+    int result = 0;
+
+    if(options->sort == 0) {
+        if(entries->count > 1) { qsort(entries->names, entries->count, sizeof(*entries->names), compare_names); }
+    }
+    else if(entries->count > 0) {
+        if(entries->count > SIZE_MAX / sizeof(*items) || (items = malloc(entries->count * sizeof(*items))) == NULL) { report_error(path, ENOMEM); return(1); }
+        for(i = 0; i < entries->count; i++) {
+            child = join_path(path, entries->names[i]);
+            if(child == NULL) { report_error(path, ENOMEM); free(entries->names[i]); result = 1; continue; }
+            if(lstat(child, &info) != 0) { report_error(child, errno); free(entries->names[i]); free(child); result = 1; continue; }
+            free(child);
+            items[count].name = entries->names[i];
+            items[count].size = info.st_size;
+            items[count].modified = info.st_mtim;
+            count++;
+        }
+        if(count > 1) { qsort(items, count, sizeof(*items), options->sort == 1 ? compare_size : compare_time); }
+        for(i = 0; i < count; i++) { entries->names[i] = items[i].name; }
+        entries->count = count;
+        free(items);
+    }
+    if(options->reverse) {
+        for(i = 0; i < entries->count / 2; i++) {
+            swap = entries->names[i]; entries->names[i] = entries->names[entries->count - i - 1]; entries->names[entries->count - i - 1] = swap;
+        }
+    }
+    return(result);
+}
+
+void format_size(char *buffer, size_t capacity, uintmax_t size)
+{
+    static const char *units[] = {"B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"};
+    long double value = (long double)size;
+    size_t unit = 0;
+
+    while(value >= 1024.0L && unit < sizeof(units) / sizeof(units[0]) - 1) { value /= 1024.0L; unit++; }
+    if(unit == 0) { snprintf(buffer, capacity, "%ju B", size); return; }
+    if(value >= 1023.95L && unit < sizeof(units) / sizeof(units[0]) - 1) { value /= 1024.0L; unit++; }
+    snprintf(buffer, capacity, "%.1Lf %s", value, units[unit]);
 }
 
 char *join_path(const char *directory, const char *name)
@@ -416,6 +519,9 @@ void print_name(const char *name, const struct stat *info, struct options *optio
 int print_entry(const char *path, const char *name, const struct stat *info, struct options *options)
 {
     char timestamp[32];
+    char size_text[64];
+    char magnitude[64];
+    intmax_t signed_size;
     struct tm local;
     char *target;
     uintmax_t usage;
@@ -429,6 +535,7 @@ int print_entry(const char *path, const char *name, const struct stat *info, str
     if(options->disk_usage) {
         usage = 0;
         if(measure_usage(path, info, &usage, NULL) != 0) { printf("%10s ", "?"); result = 1; }
+        else if(options->human) { format_size(size_text, sizeof(size_text), usage); printf("%10s ", size_text); }
         else { printf("%10ju ", usage); }
     }
     if(options->long_format) {
@@ -436,7 +543,13 @@ int print_entry(const char *path, const char *name, const struct stat *info, str
         if(localtime_r(&info->st_mtime, &local) == NULL || strftime(timestamp, sizeof(timestamp), "%Y-%m-%d %H:%M", &local) == 0) {
             strcpy(timestamp, "?????????? ??:??");
         }
-        printf(" %10jd %s ", (intmax_t)info->st_size, timestamp);
+        signed_size = (intmax_t)info->st_size;
+        if(options->human) {
+            format_size(magnitude, sizeof(magnitude), signed_size < 0 ? (uintmax_t)(-(signed_size + 1)) + 1 : (uintmax_t)signed_size);
+            snprintf(size_text, sizeof(size_text), "%s%.60s", signed_size < 0 ? "-" : "", magnitude);
+            printf(" %10s %s ", size_text, timestamp);
+        }
+        else { printf(" %10jd %s ", signed_size, timestamp); }
     }
     print_name(name, info, options);
     if(options->long_format && S_ISLNK(info->st_mode)) {

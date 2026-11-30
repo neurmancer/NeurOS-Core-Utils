@@ -71,7 +71,10 @@ int main(int argc, char **argv)
     int result;
 
     result = parse_options(argc, argv, &options);
-    if(result != 0) { return(result < 0 ? 2 : 0); }
+    if(result != 0) {
+        if(result > 0 && fflush(stdout) == EOF) { report_error("output", errno); return(1); }
+        return(result < 0 ? 2 : 0);
+    }
     if(!options.local && options.section == NULL) {
         dot = strrchr(options.name, '.');
         if(dot != NULL && dot != options.name && valid_section(dot + 1)) {

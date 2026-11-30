@@ -1,0 +1,102 @@
+.TH DELTA 1 "2026-11-30" "NeurOS Core Utils" "User Commands"
+.SH NAME
+delta \- copy files and directories or move an entry without overwriting
+.SH SYNOPSIS
+.B delta
+.RI [ OPTION ]...\  copy\  SOURCE\  DESTINATION
+.br
+.B delta
+.RI [ OPTION ]...\  move\  SOURCE\  DESTINATION
+.SH DESCRIPTION
+.B delta copy
+copies one source to the exact destination path. By default the destination
+must not already exist, and its parent directory must exist.
+.B --merge
+allows copying into existing directories, without replacing other entries. Directories
+require
+.BR \-r .
+The copy includes hidden entries and empty directories. Symbolic links,
+including dangling links, are copied as links and are not followed. Symbolic
+links in the parent components of the supplied paths are followed when those
+parents are opened. Regular files and directories retain ordinary permission
+bits and access and modification timestamps; link timestamps are also copied.
+New directory metadata is applied after its contents. Existing merged
+directories keep their permission bits; their timestamps may change when new
+entries are added. Ownership, ACLs, extended
+attributes, sparse layout, hard-link relationships and special permission bits
+are not preserved. FIFOs, sockets and device files are not copied; they cause
+an error, while other entries may still be copied.
+.PP
+Copying a directory into itself is rejected. Directory cycles are detected.
+If an entry changes while it is being read, delta detects changes to its size,
+modification time or change time where possible, but concurrent modifications
+cannot always be detected. Progress is printed to standard error when it is a
+terminal.
+.PP
+.B delta move
+renames one entry without replacing an existing destination, using Linux
+renameat2 with RENAME_NOREPLACE. It does not copy across filesystems. The
+filesystem and kernel must support that operation.
+.PP
+A failed copy may leave a partial destination tree and no rollback is promised.
+Dry runs traverse the source and show planned copies, merges and skips without
+writing. They check existing conflicts but cannot guarantee a later operation
+will succeed or detect every write error.
+Diagnostic and preview paths escape control, non-ASCII and backslash bytes.
+.SH OPTIONS
+Options precede the operation. Use
+.B \-\-
+to end option processing.
+.TP
+.BR \-r , " \-R , " \-\-recursive
+Copy directories recursively. Valid only for copy.
+.TP
+.B --merge
+Merge source directories into existing destination directories, recursively.
+The destination path remains exact: its contents are merged directly, rather
+than creating a directory named after the source. Existing files, links, and
+type conflicts are not replaced. Existing destination symlinks are never
+followed. Valid only for copy.
+.TP
+.B --skip-existing
+Skip conflicting destination entries and report them, rather than failing.
+Without
+.BR --merge ,
+an existing directory is skipped as one entry. With
+.BR --merge ,
+matching directories are traversed and other conflicting entries are skipped.
+Skipped entries are not compared or verified. Valid only for copy.
+.TP
+.B --progress
+Show overall progress on standard error even when it is redirected. The initial
+scan counts regular files and bytes, including those that may be skipped.
+Valid only for copy and cannot be combined with a dry run.
+.TP
+.BR \-n , " \-\-dry-run"
+Show the planned operation without changing files. Conflicts, merges and skips
+are evaluated using the chosen options.
+.TP
+.BR \-v , " \-\-verify"
+After copying, compare each regular file's destination and source bytes.
+Valid only for copy.
+.TP
+.BR \-h , " \-\-help"
+Print help.
+.SH EXIT STATUS
+0 on success, 1 on conflict or operation failure, 2 for invalid arguments.
+.SH EXAMPLES
+Copy a directory tree and verify its files:
+.PP
+.RS
+.nf
+delta -rv copy project project-backup
+
+Merge only missing entries into an existing backup:
+
+delta -rv --merge --skip-existing copy project project-backup
+.fi
+.RE
+.SH SEE ALSO
+.BR cp (1),
+.BR mv (1),
+.BR renameat2 (2)

@@ -1,0 +1,27 @@
+.TH PROBE 1 "2026-11-30" "NeurOS Core Utils" "User Commands"
+.SH NAME
+probe \- print a sanitized system report
+.SH SYNOPSIS
+.B probe
+.RB [ \-h ]
+.SH DESCRIPTION
+.B probe
+prints the operating system, kernel release, architecture, online CPU count,
+memory totals and counts of IPv4 and IPv6 addresses, including loopback.
+It does not print hostnames, addresses, interface names or machine identifiers.
+The kernel release and hardware characteristics can still reveal information
+about the machine; review the report before sharing it.
+.PP
+Network counts are address counts, not interface counts. This command uses
+Linux /proc/meminfo and getifaddrs. Text fields escape control, non-ASCII and
+backslash bytes.
+.SH OPTIONS
+.TP
+.BR \-h , " \-\-help"
+Print help.
+.SH EXIT STATUS
+0 on success, 1 when a required report component or output fails, 2 for
+invalid arguments. Partial output may be produced on failure.
+.SH SEE ALSO
+.BR uname (1),
+.BR getifaddrs (3)

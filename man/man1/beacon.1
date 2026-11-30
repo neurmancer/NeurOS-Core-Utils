@@ -1,0 +1,35 @@
+.TH BEACON 1 "2026-11-30" "NeurOS Core Utils" "User Commands"
+.SH NAME
+beacon \- inspect mounted filesystem space
+.SH SYNOPSIS
+.B beacon
+.RI [ OPTION ]...
+.SH DESCRIPTION
+.B beacon
+lists mounts visible in the current Linux mount namespace, with filesystem
+type, total space, space available to unprivileged users, and a low-space
+indicator. It reads /proc/self/mountinfo and uses statvfs. All mount entries
+are included, including virtual and duplicate mounts; it does not enumerate
+unmounted devices.
+.PP
+Usage is used blocks divided by used plus available blocks, so reserved blocks
+are reflected in the percentage. Zero-sized filesystems show zero percent.
+Mount and source names escape control, non-ASCII, and backslash bytes as
+.BR \exHH .
+.SH OPTIONS
+.TP
+.BR \-t , " \-\-threshold " \fIPERCENT\fR
+Mark a nonzero-sized filesystem LOW at or above this percentage (default 90).
+.TP
+.BR \-0 , " \-\-zero"
+Output only NUL-terminated mount paths, without querying their space.
+.TP
+.BR \-h , " \-\-help"
+Print help.
+.SH EXIT STATUS
+0 on success, 1 on an inspection or output error, 2 for invalid arguments.
+Some output may precede an error.
+.SH SEE ALSO
+.BR df (1),
+.BR mount (8),
+.BR statvfs (3)

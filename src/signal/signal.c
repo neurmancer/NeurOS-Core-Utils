@@ -80,7 +80,10 @@ int main(int argc, char **argv)
     setlocale(LC_ALL, "");
     options.color = -1;
     result = parse_options(argc, argv, &options, &index);
-    if(result != 0) { return(result < 0 ? 2 : 0); }
+    if(result != 0) {
+        if(result > 0 && fflush(stdout) == EOF) { report_error("output", errno); return(2); }
+        return(result < 0 ? 2 : 0);
+    }
     if(!options.fixed) {
         error = regcomp(&options.regex, options.pattern, REG_EXTENDED | (options.ignore_case ? REG_ICASE : 0));
         if(error != 0) {
