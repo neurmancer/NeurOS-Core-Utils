@@ -85,3 +85,10 @@ NOTES.md
 
 ref/
 /build/
+
+# Python test files are kept locally.
+**/tests/**/*.py
+**/test/**/*.py
+test*.py
+*_test.py
+*-test.py
